@@ -1,51 +1,55 @@
 package com.holldasa.mutualtaskerbation.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,352 +57,325 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.holldasa.mutualtaskerbation.data.BoardStage
 import com.holldasa.mutualtaskerbation.data.TaskItem
 import com.holldasa.mutualtaskerbation.data.TaskPriority
-import com.holldasa.mutualtaskerbation.data.TaskStatus
+import com.holldasa.mutualtaskerbation.data.TaskStep
 import com.holldasa.mutualtaskerbation.data.WorkspaceData
 
 @Composable
 fun TasksScreen(
     workspace: WorkspaceData,
-    onCreateTask: (String, String, List<String>, TaskPriority, BoardStage) -> Unit,
+    onCreateTask: (String, String, List<String>, TaskPriority, BoardStage, List<TaskStep>) -> Unit,
     onCompleteTask: (String, String) -> Unit,
     onReopenTask: (String) -> Unit,
     onDeleteTask: (String) -> Unit,
     onUpdateTriage: (String, TaskPriority, BoardStage) -> Unit,
+    onToggleTaskStep: (String, String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showCreateDialog by rememberSaveable { mutableStateOf(false) }
-
-    Box(modifier = modifier) {
-        LazyRow(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            items(BoardStage.entries) { stage ->
-                BoardColumn(
-                    stage = stage,
-                    workspace = workspace,
-                    onCompleteTask = onCompleteTask,
-                    onReopenTask = onReopenTask,
-                    onDeleteTask = onDeleteTask,
-                    onUpdateTriage = onUpdateTriage,
-                )
-            }
-        }
-
-        FloatingActionButton(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(24.dp),
-            onClick = { showCreateDialog = true },
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Create Task")
-        }
-    }
-
-    if (showCreateDialog) {
-        CreateTaskDialog(
+    Column(modifier = modifier) {
+        PostItInput(
             workspace = workspace,
-            onDismiss = { showCreateDialog = false },
-            onCreate = { title, details, links, priority, stage ->
-                onCreateTask(title, details, links, priority, stage)
-                showCreateDialog = false
-            },
-        )
-    }
-}
-
-@Composable
-private fun BoardColumn(
-    stage: BoardStage,
-    workspace: WorkspaceData,
-    onCompleteTask: (String, String) -> Unit,
-    onReopenTask: (String) -> Unit,
-    onDeleteTask: (String) -> Unit,
-    onUpdateTriage: (String, TaskPriority, BoardStage) -> Unit,
-) {
-    val tasks = workspace.tasks.filter { it.stage == stage }
-        .sortedByDescending { it.priority.ordinal }
-        .sortedByDescending { it.updatedAt }
-
-    Column(
-        modifier = Modifier
-            .width(280.dp)
-            .fillMaxHeight(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = RoundedCornerShape(8.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = getStageLabel(stage).uppercase(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Surface(
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        text = tasks.size.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            tasks.forEach { task ->
-                PostItTaskCard(
-                    workspace = workspace,
-                    task = task,
-                    onCompleteTask = onCompleteTask,
-                    onReopenTask = onReopenTask,
-                    onDeleteTask = onDeleteTask,
-                    onUpdateTriage = onUpdateTriage,
-                )
-            }
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-    }
-}
-
-@Composable
-private fun PostItTaskCard(
-    workspace: WorkspaceData,
-    task: TaskItem,
-    onCompleteTask: (String, String) -> Unit,
-    onReopenTask: (String) -> Unit,
-    onDeleteTask: (String) -> Unit,
-    onUpdateTriage: (String, TaskPriority, BoardStage) -> Unit,
-) {
-    var showMenu by rememberSaveable { mutableStateOf(false) }
-    var showTriageDialog by rememberSaveable { mutableStateOf(false) }
-
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .rotate(if (task.id.hashCode() % 2 == 0) 1f else -1f),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = getPriorityColor(task.priority),
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = task.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = Color.Black.copy(alpha = 0.8f),
-                )
-                IconButton(
-                    modifier = Modifier.size(24.dp),
-                    onClick = { showMenu = true },
-                ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = null, tint = Color.Black.copy(alpha = 0.5f))
-                }
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Triage") },
-                        onClick = {
-                            showMenu = false
-                            showTriageDialog = true
-                        },
-                        leadingIcon = { Icon(Icons.Default.Sort, contentDescription = null) },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Delete") },
-                        onClick = {
-                            showMenu = false
-                            onDeleteTask(task.id)
-                        },
-                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                    )
-                }
-            }
-
-            if (task.details.isNotBlank()) {
-                Text(
-                    text = task.details,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                    color = Color.Black.copy(alpha = 0.7f),
-                )
-            }
-
-            HorizontalDivider(color = Color.Black.copy(alpha = 0.1f))
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val linkedPeople = task.linkedCodes.map { resolveName(workspace, it) }
-                if (linkedPeople.isNotEmpty()) {
-                    Text(
-                        text = "Shared with: ${linkedPeople.joinToString()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
-                        color = Color.Black.copy(alpha = 0.5f),
-                    )
-                }
-                Text(
-                    text = "By ${resolveName(workspace, task.createdByCode)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
-                    color = Color.Black.copy(alpha = 0.5f),
-                )
-            }
-        }
-    }
-
-    if (showTriageDialog) {
-        TriageDialog(
-            task = task,
-            onDismiss = { showTriageDialog = false },
-            onUpdate = { priority, stage ->
-                onUpdateTriage(task.id, priority, stage)
-                showTriageDialog = false
-            },
-        )
-    }
-}
-
-@Composable
-private fun CreateTaskDialog(
-    workspace: WorkspaceData,
-    onDismiss: () -> Unit,
-    onCreate: (String, String, List<String>, TaskPriority, BoardStage) -> Unit,
-) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var details by rememberSaveable { mutableStateOf("") }
-    var priority by rememberSaveable { mutableStateOf(TaskPriority.MEDIUM) }
-    var stage by rememberSaveable { mutableStateOf(BoardStage.TODO) }
-    var linkedCodes by rememberSaveable { mutableStateOf(setOf<String>()) }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
+            onCreate = onCreateTask,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(text = "New Post-it", style = MaterialTheme.typography.headlineSmall)
+        )
 
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+        val myTasks by remember(workspace.tasks, workspace.me.code) {
+            derivedStateOf {
+                workspace.tasks.filter { task ->
+                    // My tasks: created by me AND not shared, OR shared with me
+                    val isSharedWithMe = task.linkedCodes.contains(workspace.me.code)
+                    val isCreatedByMeAndNotShared = task.createdByCode == workspace.me.code && task.linkedCodes.isEmpty()
+                    (isSharedWithMe || isCreatedByMeAndNotShared) && task.stage != BoardStage.DONE
+                }.sortedByDescending { it.createdAt }
+            }
+        }
+
+        val otherTasks by remember(workspace.tasks, workspace.me.code) {
+            derivedStateOf {
+                workspace.tasks.filter { task ->
+                    // Other tasks: Not mine (as defined above) and not done
+                    val isMine = task.linkedCodes.contains(workspace.me.code) ||
+                            (task.createdByCode == workspace.me.code && task.linkedCodes.isEmpty())
+                    !isMine && task.stage != BoardStage.DONE
+                }.sortedByDescending { it.createdAt }
+            }
+        }
+
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Adaptive(minSize = 160.dp),
+            verticalItemSpacing = 16.dp,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .weight(1f) // Added weight to fix layout issue
+                .padding(horizontal = 16.dp),
+        ) {
+            if (myTasks.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "My Board",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                items(myTasks, key = { it.id }) { task ->
+                    PostItCard(
+                        task = task,
+                        workspace = workspace,
+                        onCompleteTask = onCompleteTask,
+                        onDeleteTask = onDeleteTask,
+                        onToggleTaskStep = onToggleTaskStep,
+                    )
+                }
+            }
+
+            if (otherTasks.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Shared / Partners' Board",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                    )
+                }
+                items(otherTasks, key = { it.id }) { task ->
+                    PostItCard(
+                        task = task,
+                        workspace = workspace,
+                        onCompleteTask = onCompleteTask,
+                        onDeleteTask = onDeleteTask,
+                        onToggleTaskStep = onToggleTaskStep,
+                    )
+                }
+            }
+
+            item {
+                 Spacer(modifier = Modifier.height(80.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PostItInput(
+    workspace: WorkspaceData,
+    onCreate: (String, String, List<String>, TaskPriority, BoardStage, List<TaskStep>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var newStepText by rememberSaveable { mutableStateOf("") }
+    val steps = remember { mutableStateListOf<TaskStep>() }
+    var linkedCodes by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var priority by rememberSaveable { mutableStateOf(TaskPriority.MEDIUM) }
+    var stage by rememberSaveable { mutableStateOf(BoardStage.TODO) }
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+
+    // Parsing logic
+    LaunchedEffect(title) {
+        val words = title.split(" ")
+        val lastWord = words.lastOrNull() ?: ""
+
+        // Check for friend match
+        workspace.friends.forEach { friend ->
+            if (lastWord.equals(friend.name, ignoreCase = true)) {
+                if (friend.code !in linkedCodes) {
+                    linkedCodes = linkedCodes + friend.code
+                    // Remove name from title
+                    title = words.dropLast(1).joinToString(" ")
+                }
+            }
+        }
+
+        // Command parsing for Priority and Stage
+        if (lastWord.startsWith("/")) {
+             when (lastWord.lowercase()) {
+                "/urgent" -> { priority = TaskPriority.URGENT; title = words.dropLast(1).joinToString(" ") }
+                "/high" -> { priority = TaskPriority.HIGH; title = words.dropLast(1).joinToString(" ") }
+                "/medium" -> { priority = TaskPriority.MEDIUM; title = words.dropLast(1).joinToString(" ") }
+                "/low" -> { priority = TaskPriority.LOW; title = words.dropLast(1).joinToString(" ") }
+                "/todo" -> { stage = BoardStage.TODO; title = words.dropLast(1).joinToString(" ") }
+                "/wip" -> { stage = BoardStage.IN_PROGRESS; title = words.dropLast(1).joinToString(" ") }
+                "/done" -> { stage = BoardStage.DONE; title = words.dropLast(1).joinToString(" ") }
+                "/backlog" -> { stage = BoardStage.BACKLOG; title = words.dropLast(1).joinToString(" ") }
+            }
+        }
+    }
+
+    val inputColor = remember(priority) {
+        when (priority) {
+            TaskPriority.URGENT -> Color(0xFFFFCCBC)
+            TaskPriority.HIGH -> Color(0xFFFFE082)
+            else -> Color(0xFFFFF9C4)
+        }
+    }
+
+    ElevatedCard(
+        modifier = modifier.animateContentSize(),
+        shape = RoundedCornerShape(8.dp), // Post-it shape
+    ) {
+        Column(
+            modifier = Modifier
+                .background(inputColor) // Dynamic color
+                .padding(16.dp),
+        ) {
+            if (!isExpanded) {
+                Text(
+                    text = if (title.isBlank()) "New Task..." else title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (title.isBlank()) Color.Gray else Color.Black,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { isExpanded = true }
+                )
+            } else {
                 OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("What needs to be done?") },
+                    placeholder = { Text("What needs to be done? (Type /high, /wip, etc.)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    textStyle = MaterialTheme.typography.titleMedium,
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 )
 
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = details,
-                    onValueChange = { details = it },
-                    label = { Text("More details...") },
-                    maxLines = 5,
-                )
-
-                Text(text = "Priority", style = MaterialTheme.typography.titleSmall)
+                // Chips for assigned people and current settings
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TaskPriority.entries.forEach { p ->
-                        FilterChip(
-                            selected = priority == p,
-                            onClick = { priority = p },
-                            label = { Text(p.name, fontSize = 10.sp) },
-                        )
-                    }
+                     // Priority Chip
+                     InputChip(
+                        selected = false,
+                        onClick = { /* Could toggle priority here too */ },
+                        label = { Text(priority.name) },
+                        trailingIcon = null
+                    )
+                     // Stage Chip
+                     InputChip(
+                        selected = false,
+                        onClick = { /* Could toggle stage here too */ },
+                        label = { Text(stage.name) },
+                        trailingIcon = null
+                    )
                 }
 
-                Text(text = "Starting Stage", style = MaterialTheme.typography.titleSmall)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    BoardStage.entries.forEach { s ->
-                        FilterChip(
-                            selected = stage == s,
-                            onClick = { stage = s },
-                            label = { Text(getStageLabel(s), fontSize = 10.sp) },
-                        )
-                    }
-                }
-
-                if (workspace.friends.isNotEmpty()) {
-                    Text(text = "Share with friends", style = MaterialTheme.typography.titleSmall)
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                if (linkedCodes.isNotEmpty()) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        workspace.friends.forEach { friend ->
-                            FilterChip(
-                                selected = friend.code in linkedCodes,
-                                onClick = {
-                                    linkedCodes = if (friend.code in linkedCodes) {
-                                        linkedCodes - friend.code
-                                    } else {
-                                        linkedCodes + friend.code
-                                    }
-                                },
-                                label = { Text(friend.name) },
+                        linkedCodes.forEach { code ->
+                            val friend = workspace.friends.find { it.code == code }
+                            InputChip(
+                                selected = true,
+                                onClick = { linkedCodes = linkedCodes - code },
+                                label = { Text(friend?.name ?: "Unknown") },
+                                trailingIcon = { Icon(Icons.Default.Close, null) }
                             )
                         }
                     }
                 }
 
+                // Steps list
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    steps.forEach { step ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Outlined.Circle, null, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = step.description,
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .weight(1f),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            IconButton(onClick = { steps.remove(step) }) {
+                                Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+
+                    // Add Step Input
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Add, null, modifier = Modifier.size(20.dp))
+                        TextField(
+                            value = newStepText,
+                            onValueChange = { newStepText = it },
+                            placeholder = { Text("Add step...") },
+                            modifier = Modifier.weight(1f),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                            ),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                if (newStepText.isNotBlank()) {
+                                    steps.add(TaskStep(description = newStepText.trim()))
+                                    newStepText = ""
+                                }
+                            }),
+                            singleLine = true
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = {
+                        isExpanded = false
+                        title = ""
+                        steps.clear()
+                        linkedCodes = emptySet()
+                        priority = TaskPriority.MEDIUM
+                        stage = BoardStage.TODO
+                    }) {
+                        Text("Cancel")
+                    }
                     Button(
-                        onClick = { onCreate(title, details, linkedCodes.toList(), priority, stage) },
-                        enabled = title.isNotBlank(),
+                        onClick = {
+                            if (title.isNotBlank()) {
+                                onCreate(
+                                    title,
+                                    "",
+                                    linkedCodes.toList(),
+                                    priority,
+                                    stage,
+                                    steps.toList()
+                                )
+                                title = ""
+                                steps.clear()
+                                linkedCodes = emptySet()
+                                priority = TaskPriority.MEDIUM
+                                stage = BoardStage.TODO
+                                isExpanded = false
+                            }
+                        },
+                        enabled = title.isNotBlank()
                     ) {
-                        Text("Create")
+                        Text("Post It")
                     }
                 }
             }
@@ -407,63 +384,146 @@ private fun CreateTaskDialog(
 }
 
 @Composable
-private fun TriageDialog(
+private fun PostItCard(
     task: TaskItem,
-    onDismiss: () -> Unit,
-    onUpdate: (TaskPriority, BoardStage) -> Unit,
+    workspace: WorkspaceData,
+    onCompleteTask: (String, String) -> Unit,
+    onDeleteTask: (String) -> Unit,
+    onToggleTaskStep: (String, String, Boolean) -> Unit,
 ) {
-    var priority by rememberSaveable { mutableStateOf(task.priority) }
-    var stage by rememberSaveable { mutableStateOf(task.stage) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val rotation = remember { ((-2..2).random()).toFloat() }
+    val color = remember(task.priority) {
+        when (task.priority) {
+            TaskPriority.URGENT -> Color(0xFFFFCCBC) // Reddish
+            TaskPriority.HIGH -> Color(0xFFFFE082) // Orangeish
+            else -> Color(0xFFFFF9C4) // Yellow
+        }
+    }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+    if (expanded) {
+        Dialog(onDismissRequest = { expanded = false }) {
+            ElevatedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                shape = RoundedCornerShape(2.dp),
             ) {
-                Text(text = "Triage Task", style = MaterialTheme.typography.titleLarge)
-
-                Text(text = "Priority", style = MaterialTheme.typography.titleSmall)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    modifier = Modifier
+                        .background(color)
+                        .padding(24.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    TaskPriority.entries.forEach { p ->
-                        FilterChip(
-                            selected = priority == p,
-                            onClick = { priority = p },
-                            label = { Text(p.name) },
+                    Text(
+                        text = task.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    if (task.linkedCodes.isNotEmpty()) {
+                        Text(
+                            text = "Shared with: " + task.linkedCodes.joinToString { code ->
+                                workspace.friends.find { it.code == code }?.name ?: "Unknown"
+                            },
+                            style = MaterialTheme.typography.labelSmall
                         )
                     }
-                }
 
-                Text(text = "Stage", style = MaterialTheme.typography.titleSmall)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BoardStage.entries.forEach { s ->
-                        FilterChip(
-                            modifier = Modifier.fillMaxWidth(),
-                            selected = stage == s,
-                            onClick = { stage = s },
-                            label = { Text(getStageLabel(s)) },
-                        )
+                    HorizontalDivider()
+
+                    if (task.steps.isNotEmpty()) {
+                        Column {
+                            task.steps.forEach { step ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onToggleTaskStep(task.id, step.id, !step.isCompleted)
+                                        }
+                                        .padding(vertical = 4.dp)
+                                ) {
+                                    Checkbox(
+                                        checked = step.isCompleted,
+                                        onCheckedChange = {
+                                            onToggleTaskStep(task.id, step.id, it)
+                                        },
+                                        colors = CheckboxDefaults.colors(checkmarkColor = Color.Black)
+                                    )
+                                    Text(
+                                        text = step.description,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        textDecoration = if (step.isCompleted) TextDecoration.LineThrough else null
+                                    )
+                                }
+                            }
+                        }
+                    } else if (task.details.isNotBlank()) {
+                        Text(text = task.details)
+                    } else {
+                        Text("No details.", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { onDeleteTask(task.id) }) {
+                            Icon(Icons.Default.Delete, null)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Delete")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = {
+                            onCompleteTask(task.id, workspace.me.code)
+                            expanded = false
+                        }) {
+                            Icon(Icons.Default.Check, null)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Complete")
+                        }
                     }
                 }
+            }
+        }
+    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(onClick = { onUpdate(priority, stage) }) {
-                        Text("Update")
-                    }
-                }
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .rotate(rotation)
+            .clickable { expanded = true },
+        shape = RoundedCornerShape(2.dp), // Square corners for post-it
+        colors = androidx.compose.material3.CardDefaults.elevatedCardColors(containerColor = color)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = task.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (task.steps.isNotEmpty()) {
+                val completed = task.steps.count { it.isCompleted }
+                val total = task.steps.size
+                Text(
+                    text = "$completed/$total steps",
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+
+            if (task.linkedCodes.isNotEmpty()) {
+                 Text(
+                    text = "Shared",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.DarkGray
+                )
             }
         }
     }

@@ -60,6 +60,7 @@ class WorkspaceViewModel(
         linkedCodes: List<String>,
         priority: com.holldasa.mutualtaskerbation.data.TaskPriority = com.holldasa.mutualtaskerbation.data.TaskPriority.MEDIUM,
         stage: com.holldasa.mutualtaskerbation.data.BoardStage = com.holldasa.mutualtaskerbation.data.BoardStage.TODO,
+        steps: List<com.holldasa.mutualtaskerbation.data.TaskStep> = emptyList(),
     ) {
         val safeTitle = title.trim()
         if (safeTitle.isBlank()) {
@@ -68,8 +69,14 @@ class WorkspaceViewModel(
         }
 
         viewModelScope.launch {
-            repository.addTask(safeTitle, details, linkedCodes, priority, stage)
+            repository.addTask(safeTitle, details, steps, linkedCodes, priority, stage)
             _events.tryEmit("Task created.")
+        }
+    }
+
+    fun toggleTaskStep(taskId: String, stepId: String, isCompleted: Boolean) {
+        viewModelScope.launch {
+            repository.toggleTaskStep(taskId, stepId, isCompleted)
         }
     }
 

@@ -44,10 +44,17 @@ enum class TaskStatus {
     COMPLETED,
 }
 
+data class TaskStep(
+    val id: String = UUID.randomUUID().toString(),
+    val description: String,
+    val isCompleted: Boolean = false,
+)
+
 data class TaskItem(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
     val details: String = "",
+    val steps: List<TaskStep> = emptyList(),
     val linkedCodes: List<String> = emptyList(),
     val createdByCode: String,
     val createdAt: Long = nowMillis(),
