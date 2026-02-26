@@ -142,6 +142,7 @@ fun WorkspaceApp(viewModel: WorkspaceViewModel) {
                     onReopenTask = viewModel::reopenTask,
                     onDeleteTask = viewModel::deleteTask,
                     onUpdateTriage = viewModel::updateTaskTriage,
+                    onToggleTaskStep = viewModel::toggleTaskStep,
                     modifier = contentModifier,
                 )
                 AppDestination.FILES -> FilesScreen(

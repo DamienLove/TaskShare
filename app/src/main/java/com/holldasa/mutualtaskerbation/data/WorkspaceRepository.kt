@@ -87,6 +87,7 @@ class WorkspaceRepository(
     suspend fun addTask(
         title: String,
         details: String,
+        steps: List<TaskStep>,
         linkedCodes: List<String>,
         priority: TaskPriority = TaskPriority.MEDIUM,
         stage: BoardStage = BoardStage.TODO,
@@ -100,12 +101,33 @@ class WorkspaceRepository(
                 tasks = state.tasks + TaskItem(
                     title = safeTitle,
                     details = details.trim(),
+                    steps = steps,
                     linkedCodes = normalizedLinks,
                     createdByCode = state.me.code,
                     priority = priority,
                     stage = stage,
                     status = if (stage == BoardStage.DONE) TaskStatus.COMPLETED else TaskStatus.OPEN,
                 ),
+            )
+        }
+    }
+
+    suspend fun toggleTaskStep(taskId: String, stepId: String, isCompleted: Boolean) {
+        updateLocked { state ->
+            val now = nowMillis()
+            state.copy(
+                tasks = state.tasks.map { task ->
+                    if (task.id != taskId) {
+                        task
+                    } else {
+                        task.copy(
+                            steps = task.steps.map { step ->
+                                if (step.id == stepId) step.copy(isCompleted = isCompleted) else step
+                            },
+                            updatedAt = now,
+                        )
+                    }
+                },
             )
         }
     }
