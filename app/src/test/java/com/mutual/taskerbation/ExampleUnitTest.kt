@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation
+package com.mutual.taskerbation
 
 import org.junit.Test
 

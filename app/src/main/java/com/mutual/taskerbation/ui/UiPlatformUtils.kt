@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import android.content.ClipData
 import android.content.Context
@@ -8,10 +8,10 @@ import android.provider.OpenableColumns
 import android.provider.ContactsContract
 import androidx.compose.ui.graphics.Color
 import androidx.core.net.toUri
-import com.holldasa.mutualtaskerbation.data.BoardStage
-import com.holldasa.mutualtaskerbation.data.SharedFileItem
-import com.holldasa.mutualtaskerbation.data.TaskPriority
-import com.holldasa.mutualtaskerbation.data.WorkspaceData
+import com.mutual.taskerbation.data.BoardStage
+import com.mutual.taskerbation.data.SharedFileItem
+import com.mutual.taskerbation.data.TaskPriority
+import com.mutual.taskerbation.data.WorkspaceData
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

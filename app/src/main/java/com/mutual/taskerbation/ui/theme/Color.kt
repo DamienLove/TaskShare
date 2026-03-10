@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui.theme
+package com.mutual.taskerbation.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

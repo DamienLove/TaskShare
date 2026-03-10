@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.data
+package com.mutual.taskerbation.data
 
 import java.security.SecureRandom
 import java.util.UUID
@@ -28,6 +28,7 @@ data class Friend(
     val name: String,
     val email: String,
     val uid: String,
+    val code: String = "",
     val addedAt: Long = nowMillis(),
     val updatedAt: Long = nowMillis(),
 )

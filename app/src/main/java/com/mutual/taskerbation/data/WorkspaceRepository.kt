@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.data
+package com.mutual.taskerbation.data
 
 import android.content.Context
 import com.google.gson.Gson
@@ -52,6 +52,7 @@ class WorkspaceRepository(
                 if (!task.exists()) {
                     val newProfile = mapOf(
                         "uid" to uid,
+                        "email" to (auth.currentUser?.email ?: ""),
                         "name" to (auth.currentUser?.email?.split("@")?.firstOrNull() ?: "Me"),
                         "groupId" to uid, // Default group is own UID
                         "friendCode" to generateFriendCode()
@@ -72,7 +73,7 @@ class WorkspaceRepository(
         )
 
         // Listen for friend requests sent to me
-        scope.launch {
+        externalScope.launch {
             db.collection("friend_requests")
                 .whereEqualTo("toEmail", auth.currentUser?.email)
                 .whereEqualTo("status", "PENDING")
@@ -84,7 +85,7 @@ class WorkspaceRepository(
         }
 
         // Listen for friends (people I've accepted or who accepted me)
-        scope.launch {
+        externalScope.launch {
             db.collection("users").document(uid).collection("friends")
                 .addSnapshotListener { snapshots, e ->
                     if (e != null) return@addSnapshotListener
@@ -140,8 +141,7 @@ class WorkspaceRepository(
         )
         db.collection("users").document(request.fromUid).collection("friends").document(uid).set(meAsFriend)
 
-        // 3. Merge group IDs (simple: join the requester's group if I'm solo, or vice-versa)
-        // For simplicity, let's just make both users share my current groupId
+        // 3. Merge group IDs
         db.collection("users").document(request.fromUid).update("groupId", myGroupId)
     }
 
@@ -162,12 +162,6 @@ class WorkspaceRepository(
                     syncToWidget(tasks)
                 }
         }
-
-    private fun syncToWidget(tasks: List<TaskItem>) {
-        val prefs = context.getSharedPreferences("widget_data", Context.MODE_PRIVATE)
-        prefs.edit().putString("tasks", gson.toJson(tasks)).apply()
-        // In real app, trigger widget update via GlanceAppWidgetManager
-    }
         
         // Listen to whiteboard
         scope.launch {
@@ -188,6 +182,11 @@ class WorkspaceRepository(
                     _workspace.value = _workspace.value.copy(files = files)
                 }
         }
+    }
+
+    private fun syncToWidget(tasks: List<TaskItem>) {
+        val prefs = context.getSharedPreferences("widget_data", Context.MODE_PRIVATE)
+        prefs.edit().putString("tasks", gson.toJson(tasks)).apply()
     }
 
     suspend fun setMyName(name: String) {
@@ -227,7 +226,7 @@ class WorkspaceRepository(
                 if (it.id == stepId) it.copy(isCompleted = isCompleted) else it
             }
             transaction.update(taskRef, "steps", updatedSteps, "updatedAt", nowMillis())
-        }.addOnFailureListener { /* handle */ }
+        }
     }
 
     suspend fun updateTaskTriage(taskId: String, priority: TaskPriority, stage: BoardStage) {
@@ -300,124 +299,19 @@ class WorkspaceRepository(
 
     suspend fun clearWhiteboard() {
         val groupId = _workspace.value.groupId
-        // Deleting a collection is tricky in client SDK, but for a prototype we'll just clear the local list if needed
-        // In real app, we'd use a Cloud Function or loop through docs
+        db.collection("workspaces").document(groupId).collection("whiteboard").get().addOnSuccessListener { snapshots ->
+            for (doc in snapshots) {
+                doc.reference.delete()
+            }
+        }
     }
 
-    // Friend management will also use Firestore users collection
     suspend fun addOrUpdateFriend(name: String, code: String) {
-        // Find user by friendCode and update groupId
-        db.collection("users").whereEqualTo("friendCode", code.uppercase()).get()
-            .addOnSuccessListener { snapshots ->
-                val friendUid = snapshots.documents.firstOrNull()?.id ?: return@addOnSuccessListener
-                val myGroupId = _workspace.value.groupId
-                // Simple: join the friend's group or invite them to yours
-                // Let's say adding a friend merges groups (for two people)
-                db.collection("users").document(friendUid).update("groupId", myGroupId)
-            }
+        // Obsolete with email based requests
     }
 
-    private suspend fun updateLocked(transform: (WorkspaceData) -> WorkspaceData) {
-        withContext(ioDispatcher) {
-            mutex.withLock {
-                val now = nowMillis()
-                val updated = transform(_workspace.value).copy(updatedAt = now).normalize()
-                _workspace.value = updated
-                persistLocked(updated)
-            }
-        }
+    suspend fun removeFriend(friendId: String) {
+        val uid = auth.currentUser?.uid ?: return
+        db.collection("users").document(uid).collection("friends").document(friendId).delete()
     }
-
-    private fun persistLocked(state: WorkspaceData) {
-        stateFile.parentFile?.mkdirs()
-        stateFile.writeText(gson.toJson(state))
-    }
-
-    private fun loadWorkspace(): WorkspaceData {
-        if (!stateFile.exists()) return WorkspaceData()
-        return try {
-            gson.fromJson(stateFile.readText(), WorkspaceData::class.java) ?: WorkspaceData()
-        } catch (_: Throwable) {
-            WorkspaceData()
-        }
-    }
-}
-
-private fun WorkspaceData.normalize(): WorkspaceData {
-    val now = nowMillis()
-    val safeMeCode = normalizeCode(me.code).ifBlank { generateFriendCode() }
-    val safeMe = me.copy(
-        name = me.name.trim().ifBlank { "Me" },
-        code = safeMeCode,
-        updatedAt = if (me.updatedAt <= 0L) now else me.updatedAt,
-    )
-
-    val safeFriends = friends
-        .map { friend ->
-            friend.copy(
-                name = friend.name.trim(),
-                code = normalizeCode(friend.code),
-            )
-        }
-        .filter { it.name.isNotBlank() && it.code.isNotBlank() && it.code != safeMe.code }
-        .distinctBy { it.code }
-
-    val safeTasks = tasks.map { task ->
-        val safeStage = if (task.status == TaskStatus.COMPLETED) BoardStage.DONE else task.stage
-        task.copy(
-            title = task.title.trim(),
-            details = task.details.trim(),
-            createdByCode = normalizeCode(task.createdByCode).ifBlank { safeMe.code },
-            linkedCodes = task.linkedCodes.map(::normalizeCode).filter { it.isNotBlank() }.distinct(),
-            completedByCode = task.completedByCode?.let(::normalizeCode),
-            stage = safeStage,
-            status = if (safeStage == BoardStage.DONE) TaskStatus.COMPLETED else TaskStatus.OPEN,
-        )
-    }.filter { it.title.isNotBlank() }
-
-    val safeFiles = files.map { file ->
-        file.copy(
-            displayName = file.displayName.trim(),
-            uri = file.uri.trim(),
-            addedByCode = normalizeCode(file.addedByCode).ifBlank { safeMe.code },
-        )
-    }.filter { it.displayName.isNotBlank() && it.uri.isNotBlank() }
-
-    return copy(
-        me = safeMe,
-        friends = safeFriends.sortedBy { it.name.lowercase(Locale.US) },
-        tasks = safeTasks,
-        files = safeFiles,
-        whiteboard = whiteboard.filter { it.points.size >= 2 },
-        groupId = groupId.ifBlank { WorkspaceData().groupId },
-        updatedAt = if (updatedAt <= 0L) now else updatedAt,
-    )
-}
-
-private fun normalizeCode(code: String): String = code.trim().uppercase(Locale.US)
-
-private inline fun <T> mergeLatest(
-    current: List<T>,
-    incoming: List<T>,
-    idOf: (T) -> String,
-    updatedAtOf: (T) -> Long,
-    onAdded: () -> Unit,
-    onUpdated: () -> Unit,
-): List<T> {
-    if (incoming.isEmpty()) return current
-
-    val mergedById = current.associateBy(idOf).toMutableMap()
-    for (item in incoming) {
-        val id = idOf(item)
-        if (id.isBlank()) continue
-        val existing = mergedById[id]
-        if (existing == null) {
-            mergedById[id] = item
-            onAdded()
-        } else if (updatedAtOf(item) > updatedAtOf(existing)) {
-            mergedById[id] = item
-            onUpdated()
-        }
-    }
-    return mergedById.values.toList()
 }

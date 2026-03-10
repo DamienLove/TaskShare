@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.holldasa.mutualtaskerbation.data.TaskStatus
-import com.holldasa.mutualtaskerbation.data.WorkspaceData
+import com.mutual.taskerbation.data.TaskStatus
+import com.mutual.taskerbation.data.WorkspaceData
 
 @Composable
 fun DashboardScreen(

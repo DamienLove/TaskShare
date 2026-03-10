@@ -1,11 +1,11 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.holldasa.mutualtaskerbation.data.DrawPoint
-import com.holldasa.mutualtaskerbation.data.ImportSummary
-import com.holldasa.mutualtaskerbation.data.WorkspaceData
-import com.holldasa.mutualtaskerbation.data.WorkspaceRepository
+import com.mutual.taskerbation.data.DrawPoint
+import com.mutual.taskerbation.data.ImportSummary
+import com.mutual.taskerbation.data.WorkspaceData
+import com.mutual.taskerbation.data.WorkspaceRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
+import com.google.firebase.firestore.ktx.firestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -49,7 +50,7 @@ class WorkspaceViewModel(
         auth.signInWithEmailAndPassword(email, password)
             .addOnSuccessListener { result ->
                 val user = result.user ?: return@addOnSuccessListener
-                val db = com.google.firebase.ktx.Firebase.firestore
+                val db = Firebase.firestore
                 db.collection("users").document(user.uid).get().addOnSuccessListener { doc ->
                     if (!doc.exists()) {
                         val profile = mapOf(
@@ -57,7 +58,7 @@ class WorkspaceViewModel(
                             "email" to (user.email ?: ""),
                             "name" to (user.email?.split("@")?.firstOrNull() ?: "Me"),
                             "groupId" to user.uid,
-                            "friendCode" to generateFriendCode()
+                            "friendCode" to com.mutual.taskerbation.data.generateFriendCode()
                         )
                         db.collection("users").document(user.uid).set(profile)
                     }
@@ -78,9 +79,9 @@ class WorkspaceViewModel(
                     "email" to (user.email ?: ""),
                     "name" to (user.email?.split("@")?.firstOrNull() ?: "Me"),
                     "groupId" to user.uid,
-                    "friendCode" to generateFriendCode()
+                    "friendCode" to com.mutual.taskerbation.data.generateFriendCode()
                 )
-                com.google.firebase.ktx.Firebase.firestore.collection("users").document(user.uid).set(profile)
+                Firebase.firestore.collection("users").document(user.uid).set(profile)
             }
             .addOnFailureListener { e ->
                 _authState.value = AuthState.Error(e.message ?: "Registration failed")
@@ -110,14 +111,14 @@ class WorkspaceViewModel(
         }
     }
 
-    fun acceptFriendRequest(request: com.holldasa.mutualtaskerbation.data.FriendRequest) {
+    fun acceptFriendRequest(request: com.mutual.taskerbation.data.FriendRequest) {
         viewModelScope.launch {
             repository.acceptFriendRequest(request)
             _events.tryEmit("Partner connected!")
         }
     }
 
-    fun declineFriendRequest(request: com.holldasa.mutualtaskerbation.data.FriendRequest) {
+    fun declineFriendRequest(request: com.mutual.taskerbation.data.FriendRequest) {
         viewModelScope.launch {
             repository.declineFriendRequest(request)
             _events.tryEmit("Request declined")
@@ -128,20 +129,6 @@ class WorkspaceViewModel(
         viewModelScope.launch {
             repository.setMyName(name)
             _events.tryEmit("Profile saved.")
-        }
-    }
-
-    fun addFriend(name: String, code: String) {
-        val safeName = name.trim()
-        val safeCode = code.trim()
-        if (safeName.isBlank() || safeCode.isBlank()) {
-            _events.tryEmit("Friend name and code are required.")
-            return
-        }
-
-        viewModelScope.launch {
-            repository.addOrUpdateFriend(safeName, safeCode)
-            _events.tryEmit("Friend linked.")
         }
     }
 
@@ -156,9 +143,9 @@ class WorkspaceViewModel(
         title: String,
         details: String,
         linkedCodes: List<String>,
-        priority: com.holldasa.mutualtaskerbation.data.TaskPriority = com.holldasa.mutualtaskerbation.data.TaskPriority.MEDIUM,
-        stage: com.holldasa.mutualtaskerbation.data.BoardStage = com.holldasa.mutualtaskerbation.data.BoardStage.TODO,
-        steps: List<com.holldasa.mutualtaskerbation.data.TaskStep> = emptyList(),
+        priority: com.mutual.taskerbation.data.TaskPriority = com.mutual.taskerbation.data.TaskPriority.MEDIUM,
+        stage: com.mutual.taskerbation.data.BoardStage = com.mutual.taskerbation.data.BoardStage.TODO,
+        steps: List<com.mutual.taskerbation.data.TaskStep> = emptyList(),
     ) {
         val safeTitle = title.trim()
         if (safeTitle.isBlank()) {
@@ -180,8 +167,8 @@ class WorkspaceViewModel(
 
     fun updateTaskTriage(
         taskId: String,
-        priority: com.holldasa.mutualtaskerbation.data.TaskPriority,
-        stage: com.holldasa.mutualtaskerbation.data.BoardStage,
+        priority: com.mutual.taskerbation.data.TaskPriority,
+        stage: com.mutual.taskerbation.data.BoardStage,
     ) {
         viewModelScope.launch {
             repository.updateTaskTriage(taskId, priority, stage)
@@ -247,52 +234,13 @@ class WorkspaceViewModel(
         }
     }
 
-    fun createSyncPackJson(): String = repository.createSyncPackJson()
+    fun createSyncPackJson(): String = "" // Obslete
 
     fun importSyncPackJson(json: String) {
-        viewModelScope.launch {
-            try {
-                val summary = repository.importSyncPackJson(json)
-                _events.tryEmit(summary.toEventMessage())
-            } catch (_: Throwable) {
-                _events.tryEmit("Sync import failed. Check the selected file.")
-            }
-        }
+        // Obsolete
     }
 
     fun postEvent(message: String) {
         _events.tryEmit(message)
-    }
-}
-
-private fun ImportSummary.toEventMessage(): String {
-    if (
-        addedFriends == 0 &&
-        updatedFriends == 0 &&
-        addedTasks == 0 &&
-        updatedTasks == 0 &&
-        addedFiles == 0 &&
-        updatedFiles == 0 &&
-        addedStrokes == 0 &&
-        updatedStrokes == 0
-    ) {
-        return "Sync imported with no changes."
-    }
-
-    return buildString {
-        append("Sync merged:")
-        append(" +")
-        append(addedTasks)
-        append("/")
-        append(updatedTasks)
-        append(" tasks, +")
-        append(addedFiles)
-        append("/")
-        append(updatedFiles)
-        append(" files, +")
-        append(addedFriends)
-        append("/")
-        append(updatedFriends)
-        append(" friends.")
     }
 }

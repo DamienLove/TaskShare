@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -1,8 +1,8 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.holldasa.mutualtaskerbation.data.WorkspaceRepository
+import com.mutual.taskerbation.data.WorkspaceRepository
 
 class WorkspaceViewModelFactory(
     private val repository: WorkspaceRepository,

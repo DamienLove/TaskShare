@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.holldasa.mutualtaskerbation"
+    namespace = "com.mutual.taskerbation"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.holldasa.mutualtaskerbation"
+        applicationId = "com.mutual.taskerbation"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -28,15 +28,16 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-    kotlinOptions {
-        jvmTarget = "11"
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         compose = true
     }
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 dependencies {

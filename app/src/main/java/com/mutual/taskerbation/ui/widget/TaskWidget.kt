@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui.widget
+package com.mutual.taskerbation.ui.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -28,16 +28,14 @@ import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import com.holldasa.mutualtaskerbation.MainActivity
-import com.holldasa.mutualtaskerbation.data.BoardStage
-import com.holldasa.mutualtaskerbation.data.TaskItem
+import com.mutual.taskerbation.MainActivity
+import com.mutual.taskerbation.data.BoardStage
+import com.mutual.taskerbation.data.TaskItem
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
 class TaskWidget : GlanceAppWidget() {
-    override suspend fun provideContent(context: Context, id: GlanceId) {
-        // Fetch tasks from local storage (synced by main app) or Firestore (slow for widget)
-        // For prototype, let's use a shared file synced by the repository.
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
         val tasks = loadTasksFromPrefs(context)
 
         provideContent {

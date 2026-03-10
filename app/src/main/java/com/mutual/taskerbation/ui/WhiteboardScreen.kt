@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,9 +29,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.holldasa.mutualtaskerbation.data.DrawPoint
-import com.holldasa.mutualtaskerbation.data.WhiteboardStroke
-import com.holldasa.mutualtaskerbation.data.WorkspaceData
+import com.mutual.taskerbation.data.DrawPoint
+import com.mutual.taskerbation.data.WhiteboardStroke
+import com.mutual.taskerbation.data.WorkspaceData
 import kotlin.math.roundToInt
 
 @Composable

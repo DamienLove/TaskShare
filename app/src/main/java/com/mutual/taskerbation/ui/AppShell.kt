@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -82,35 +82,6 @@ private fun MainContent(viewModel: WorkspaceViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.TASKS) }
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
-
-    val exportLauncher = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
-        val json = pendingExportJson
-        pendingExportJson = null
-        if (uri == null || json == null) return@rememberLauncherForActivityResult
-
-        val saved = runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { output ->
-                output.write(json.toByteArray())
-            } ?: error("Unable to create output stream.")
-        }.isSuccess
-
-        viewModel.postEvent(
-            if (saved) "Sync pack exported." else "Sync pack export failed.",
-        )
-    }
-
-    val importLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val json = runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-        }.getOrNull()
-
-        if (json.isNullOrBlank()) {
-            viewModel.postEvent("Invalid sync pack file.")
-            return@rememberLauncherForActivityResult
-        }
-        viewModel.importSyncPackJson(json)
-    }
 
     val addFileLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult

@@ -1,15 +1,15 @@
-package com.holldasa.mutualtaskerbation
+package com.mutual.taskerbation
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.holldasa.mutualtaskerbation.data.WorkspaceRepository
-import com.holldasa.mutualtaskerbation.ui.WorkspaceApp
-import com.holldasa.mutualtaskerbation.ui.WorkspaceViewModel
-import com.holldasa.mutualtaskerbation.ui.WorkspaceViewModelFactory
-import com.holldasa.mutualtaskerbation.ui.theme.MutualTaskerbationTheme
+import com.mutual.taskerbation.data.WorkspaceRepository
+import com.mutual.taskerbation.ui.WorkspaceApp
+import com.mutual.taskerbation.ui.WorkspaceViewModel
+import com.mutual.taskerbation.ui.WorkspaceViewModelFactory
+import com.mutual.taskerbation.ui.theme.MutualTaskerbationTheme
 
 class MainActivity : ComponentActivity() {
     private val repository by lazy { WorkspaceRepository(applicationContext) }

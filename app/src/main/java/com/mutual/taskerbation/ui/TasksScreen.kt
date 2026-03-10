@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -43,6 +43,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -62,17 +66,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.holldasa.mutualtaskerbation.data.BoardStage
-import com.holldasa.mutualtaskerbation.data.TaskItem
-import com.holldasa.mutualtaskerbation.data.TaskPriority
-import com.holldasa.mutualtaskerbation.data.TaskStep
-import com.holldasa.mutualtaskerbation.data.WorkspaceData
-
+import com.mutual.taskerbation.data.BoardStage
+import com.mutual.taskerbation.data.TaskItem
+import com.mutual.taskerbation.data.TaskPriority
+import com.mutual.taskerbation.data.TaskStep
+import com.mutual.taskerbation.data.WorkspaceData
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 
 @Composable
 fun TasksScreen(
@@ -97,15 +96,14 @@ fun TasksScreen(
                 .padding(16.dp),
         )
 
-        PrimaryTabRow(
+        TabRow(
             selectedTabIndex = selectedTabIndex,
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.primary,
             indicator = { tabPositions ->
                 if (selectedTabIndex < tabPositions.size) {
-                    TabRowDefaults.PrimaryIndicator(
+                    TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        width = 64.dp,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }

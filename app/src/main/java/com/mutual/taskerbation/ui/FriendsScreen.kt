@@ -1,4 +1,4 @@
-package com.holldasa.mutualtaskerbation.ui
+package com.mutual.taskerbation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,9 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.holldasa.mutualtaskerbation.data.Friend
-import com.holldasa.mutualtaskerbation.data.FriendRequest
-import com.holldasa.mutualtaskerbation.data.WorkspaceData
+import com.mutual.taskerbation.data.Friend
+import com.mutual.taskerbation.data.FriendRequest
+import com.mutual.taskerbation.data.WorkspaceData
 
 @Composable
 fun FriendsScreen(
