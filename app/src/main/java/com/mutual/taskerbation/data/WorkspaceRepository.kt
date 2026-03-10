@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.callbackFlow
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class WorkspaceRepository(
     private val context: Context,
@@ -299,10 +302,25 @@ class WorkspaceRepository(
 
     suspend fun clearWhiteboard() {
         val groupId = _workspace.value.groupId
-        db.collection("workspaces").document(groupId).collection("whiteboard").get().addOnSuccessListener { snapshots ->
+        if (groupId.isBlank()) return
+
+        try {
+            val snapshots = suspendCancellableCoroutine { continuation ->
+                db.collection("workspaces").document(groupId).collection("whiteboard").get()
+                    .addOnSuccessListener { result ->
+                        continuation.resume(result)
+                    }
+                    .addOnFailureListener { exception ->
+                        continuation.resumeWithException(exception)
+                    }
+            }
+
             for (doc in snapshots) {
                 doc.reference.delete()
             }
+        } catch (e: Exception) {
+            // Log error but don't crash - whiteboard clear is non-critical
+            e.printStackTrace()
         }
     }
 

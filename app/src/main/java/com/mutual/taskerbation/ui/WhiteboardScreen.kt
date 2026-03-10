@@ -186,9 +186,10 @@ private fun DrawingBoard(
             },
     ) {
         strokes.forEach { stroke ->
+            if (stroke.points.isEmpty()) return@forEach
             drawStrokePoints(
                 points = stroke.points.map { Offset(it.x, it.y) },
-                color = Color(stroke.colorArgb.toInt()),
+                color = Color((stroke.colorArgb and 0xFFFFFFFFL).toInt()),
                 width = stroke.width,
             )
         }
