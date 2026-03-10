@@ -68,6 +68,12 @@ import com.holldasa.mutualtaskerbation.data.TaskPriority
 import com.holldasa.mutualtaskerbation.data.TaskStep
 import com.holldasa.mutualtaskerbation.data.WorkspaceData
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+
 @Composable
 fun TasksScreen(
     workspace: WorkspaceData,
@@ -79,6 +85,9 @@ fun TasksScreen(
     onToggleTaskStep: (String, String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var selectedTabIndex by rememberSaveable { mutableStateOf(0) }
+    val tabs = listOf("Daily", "Shared", "Done")
+
     Column(modifier = modifier) {
         PostItInput(
             workspace = workspace,
@@ -88,48 +97,90 @@ fun TasksScreen(
                 .padding(16.dp),
         )
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        PrimaryTabRow(
+            selectedTabIndex = selectedTabIndex,
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+            indicator = { tabPositions ->
+                if (selectedTabIndex < tabPositions.size) {
+                    TabRowDefaults.PrimaryIndicator(
+                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                        width = 64.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            divider = {}
+        ) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = selectedTabIndex == index,
+                    onClick = { selectedTabIndex = index },
+                    text = {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                )
+            }
+        }
 
         val myTasks by remember(workspace.tasks, workspace.me.code) {
             derivedStateOf {
                 workspace.tasks.filter { task ->
-                    // My tasks: created by me AND not shared, OR shared with me
-                    val isSharedWithMe = task.linkedCodes.contains(workspace.me.code)
                     val isCreatedByMeAndNotShared = task.createdByCode == workspace.me.code && task.linkedCodes.isEmpty()
-                    (isSharedWithMe || isCreatedByMeAndNotShared) && task.stage != BoardStage.DONE
+                    isCreatedByMeAndNotShared && task.stage != BoardStage.DONE
                 }.sortedByDescending { it.createdAt }
             }
         }
 
-        val otherTasks by remember(workspace.tasks, workspace.me.code) {
+        val sharedTasks by remember(workspace.tasks, workspace.me.code) {
             derivedStateOf {
                 workspace.tasks.filter { task ->
-                    // Other tasks: Not mine (as defined above) and not done
-                    val isMine = task.linkedCodes.contains(workspace.me.code) ||
-                            (task.createdByCode == workspace.me.code && task.linkedCodes.isEmpty())
-                    !isMine && task.stage != BoardStage.DONE
+                    val isSharedWithMe = task.linkedCodes.contains(workspace.me.code)
+                    val isCreatedByMeAndShared = task.createdByCode == workspace.me.code && task.linkedCodes.isNotEmpty()
+                    (isSharedWithMe || isCreatedByMeAndShared) && task.stage != BoardStage.DONE
                 }.sortedByDescending { it.createdAt }
             }
         }
 
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Adaptive(minSize = 160.dp),
-            verticalItemSpacing = 16.dp,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .weight(1f) // Added weight to fix layout issue
-                .padding(horizontal = 16.dp),
-        ) {
-            if (myTasks.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "My Board",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
-                items(myTasks, key = { it.id }) { task ->
+        val doneTasks by remember(workspace.tasks) {
+            derivedStateOf {
+                workspace.tasks.filter { it.stage == BoardStage.DONE }
+                    .sortedByDescending { it.completedAt ?: it.updatedAt }
+            }
+        }
+
+        val currentTasks = when (selectedTabIndex) {
+            0 -> myTasks
+            1 -> sharedTasks
+            else -> doneTasks
+        }
+
+        if (currentTasks.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize().weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No tasks here yet!",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.Gray
+                )
+            }
+        } else {
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Adaptive(minSize = 160.dp),
+                verticalItemSpacing = 16.dp,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+                    .padding(16.dp),
+            ) {
+                items(currentTasks, key = { it.id }) { task ->
                     PostItCard(
                         task = task,
                         workspace = workspace,
@@ -138,29 +189,9 @@ fun TasksScreen(
                         onToggleTaskStep = onToggleTaskStep,
                     )
                 }
-            }
-
-            if (otherTasks.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "Shared / Partners' Board",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                    )
+                    Spacer(modifier = Modifier.height(80.dp))
                 }
-                items(otherTasks, key = { it.id }) { task ->
-                    PostItCard(
-                        task = task,
-                        workspace = workspace,
-                        onCompleteTask = onCompleteTask,
-                        onDeleteTask = onDeleteTask,
-                        onToggleTaskStep = onToggleTaskStep,
-                    )
-                }
-            }
-
-            item {
-                 Spacer(modifier = Modifier.height(80.dp))
             }
         }
     }

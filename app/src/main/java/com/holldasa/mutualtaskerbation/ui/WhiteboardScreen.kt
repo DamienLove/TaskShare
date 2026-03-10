@@ -5,36 +5,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ClearAll
+import androidx.compose.material.icons.filled.ColorLens
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.holldasa.mutualtaskerbation.data.DrawPoint
 import com.holldasa.mutualtaskerbation.data.WhiteboardStroke
@@ -50,79 +43,106 @@ fun WhiteboardScreen(
 ) {
     val palette = remember {
         listOf(
-            Color(0xFF111827),
-            Color(0xFF0D6EFD),
-            Color(0xFF198754),
-            Color(0xFFDC3545),
-            Color(0xFFF59F00),
+            Color(0xFF2D3436), // Dark
+            Color(0xFF0984E3), // Blue
+            Color(0xFF00B894), // Green
+            Color(0xFFD63031), // Red
+            Color(0xFFE17055), // Orange
+            Color(0xFF6C5CE7), // Purple
         )
     }
     var selectedColorArgb by rememberSaveable { mutableStateOf(palette.first().toArgb()) }
-    var strokeWidth by rememberSaveable { mutableStateOf(6f) }
+    var strokeWidth by rememberSaveable { mutableStateOf(8f) }
 
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Card {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(text = "Shared Whiteboard", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "Sketch ideas, export a sync pack, and friends can import your updates.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+        // Toolbar Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Gesture, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Creative Space", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    IconButton(onClick = onClearWhiteboard) {
+                        Icon(Icons.Default.ClearAll, "Clear", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     palette.forEach { color ->
                         val selected = selectedColorArgb == color.toArgb()
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(color)
                                 .border(
-                                    width = if (selected) 3.dp else 1.dp,
-                                    color = if (selected) MaterialTheme.colorScheme.onSurface else Color.White,
-                                    shape = CircleShape,
+                                    width = if (selected) 3.dp else 0.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    shape = CircleShape
                                 )
-                                .background(color = color, shape = CircleShape)
                                 .clickable { selectedColorArgb = color.toArgb() },
-                        )
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.5f))
+                                )
+                            }
+                        }
                     }
                 }
 
-                Text(
-                    text = "Brush: ${strokeWidth.roundToInt()} px",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Slider(
-                    value = strokeWidth,
-                    onValueChange = { strokeWidth = it },
-                    valueRange = 2f..18f,
-                )
-                Button(onClick = onClearWhiteboard) {
-                    Text("Clear board")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Size", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    Slider(
+                        value = strokeWidth,
+                        onValueChange = { strokeWidth = it },
+                        valueRange = 2f..30f,
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+                    )
+                    Text("${strokeWidth.roundToInt()}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        DrawingBoard(
-            strokes = workspace.whiteboard,
-            colorArgb = selectedColorArgb,
-            strokeWidth = strokeWidth,
-            onStrokeCommitted = onAddStroke,
+        // Canvas Area
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(360.dp),
-        )
-
-        if (workspace.whiteboard.isNotEmpty()) {
-            Text(
-                text = "Current strokes: ${workspace.whiteboard.size}",
-                style = MaterialTheme.typography.bodySmall,
+                .weight(1f)
+                .shadow(4.dp, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.White)
+        ) {
+            DrawingBoard(
+                strokes = workspace.whiteboard,
+                colorArgb = selectedColorArgb,
+                strokeWidth = strokeWidth,
+                onStrokeCommitted = onAddStroke,
+                modifier = Modifier.fillMaxSize()
             )
         }
     }
@@ -140,8 +160,6 @@ private fun DrawingBoard(
 
     Canvas(
         modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(16.dp))
             .pointerInput(colorArgb, strokeWidth) {
                 detectDragGestures(
                     onDragStart = { start ->

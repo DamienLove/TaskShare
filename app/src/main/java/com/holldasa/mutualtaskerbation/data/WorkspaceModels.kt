@@ -26,9 +26,20 @@ data class MemberProfile(
 data class Friend(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
-    val code: String,
+    val email: String,
+    val uid: String,
     val addedAt: Long = nowMillis(),
     val updatedAt: Long = nowMillis(),
+)
+
+data class FriendRequest(
+    val id: String = UUID.randomUUID().toString(),
+    val fromUid: String,
+    val fromEmail: String,
+    val fromName: String,
+    val toEmail: String,
+    val status: String = "PENDING", // PENDING, ACCEPTED, DECLINED
+    val createdAt: Long = nowMillis(),
 )
 
 enum class TaskPriority {
@@ -97,6 +108,7 @@ data class WorkspaceData(
     val groupId: String = UUID.randomUUID().toString(),
     val me: MemberProfile = MemberProfile(),
     val friends: List<Friend> = emptyList(),
+    val friendRequests: List<FriendRequest> = emptyList(),
     val tasks: List<TaskItem> = emptyList(),
     val files: List<SharedFileItem> = emptyList(),
     val whiteboard: List<WhiteboardStroke> = emptyList(),

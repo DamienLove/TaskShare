@@ -4,8 +4,11 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Draw
@@ -46,10 +49,38 @@ private enum class AppDestination(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceApp(viewModel: WorkspaceViewModel) {
+    val authState by viewModel.authState.collectAsState()
+
+    when (val state = authState) {
+        is WorkspaceViewModel.AuthState.Authenticated -> {
+            MainContent(viewModel = viewModel)
+        }
+        is WorkspaceViewModel.AuthState.Loading -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+        is WorkspaceViewModel.AuthState.Unauthenticated, is WorkspaceViewModel.AuthState.Error -> {
+            LoginScreen(
+                onLogin = viewModel::login,
+                onRegister = viewModel::register,
+                isLoading = false,
+                errorMessage = (state as? WorkspaceViewModel.AuthState.Error)?.message
+            )
+        }
+        WorkspaceViewModel.AuthState.Initial -> {
+             // Just wait for auth state
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainContent(viewModel: WorkspaceViewModel) {
     val workspace by viewModel.workspace.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var currentDestination by rememberSaveable { mutableStateOf(AppDestination.DASHBOARD) }
+    var currentDestination by rememberSaveable { mutableStateOf(AppDestination.TASKS) }
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
@@ -161,14 +192,10 @@ fun WorkspaceApp(viewModel: WorkspaceViewModel) {
                 AppDestination.FRIENDS -> FriendsScreen(
                     workspace = workspace,
                     onSaveMyName = viewModel::updateMyName,
-                    onAddFriend = viewModel::addFriend,
+                    onSendRequest = viewModel::sendFriendRequest,
+                    onAcceptRequest = viewModel::acceptFriendRequest,
+                    onDeclineRequest = viewModel::declineFriendRequest,
                     onRemoveFriend = viewModel::removeFriend,
-                    onShareFriendCode = { shareFriendCode(context = context, workspace = workspace) },
-                    onExportSyncPack = {
-                        pendingExportJson = viewModel.createSyncPackJson()
-                        exportLauncher.launch("mutualtasker-sync-${workspace.groupId.take(8)}.json")
-                    },
-                    onImportSyncPack = { importLauncher.launch(arrayOf("application/json")) },
                     modifier = contentModifier,
                 )
             }
