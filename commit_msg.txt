@@ -1,0 +1,6 @@
+🧹 [code health improvement] remove unused ImportSummary import
+
+🎯 **What:** Removed the unused `com.mutual.taskerbation.data.ImportSummary` import from `WorkspaceViewModel.kt`.
+💡 **Why:** Cleans up the namespace and improves maintainability by removing code that isn't being used.
+✅ **Verification:** Ran `./gradlew test` which passed successfully.
+✨ **Result:** A cleaner codebase.
