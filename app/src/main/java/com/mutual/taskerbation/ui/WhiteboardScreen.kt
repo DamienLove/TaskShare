@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
